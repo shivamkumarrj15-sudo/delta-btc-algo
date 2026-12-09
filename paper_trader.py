@@ -326,6 +326,7 @@ class PaperTrader:
             stage_4_tp = round(entry_price + (risk_per_unit * 10.0), 2)
             stage_5_tp = round(entry_price + (risk_per_unit * 20.0), 2)
             stage_6_tp = round(entry_price + (risk_per_unit * 25.0), 2)
+            sl_1_1_price = round(entry_price + (risk_per_unit * 1.0), 2)
             sl_1_2_price = round(entry_price + (risk_per_unit * 2.0), 2)
             sl_1_5_price = round(entry_price + (risk_per_unit * 5.0), 2)
             sl_1_7_price = round(entry_price + (risk_per_unit * 7.0), 2)
@@ -338,6 +339,7 @@ class PaperTrader:
             stage_4_tp = round(entry_price - (risk_per_unit * 10.0), 2)
             stage_5_tp = round(entry_price - (risk_per_unit * 20.0), 2)
             stage_6_tp = round(entry_price - (risk_per_unit * 25.0), 2)
+            sl_1_1_price = round(entry_price - (risk_per_unit * 1.0), 2)
             sl_1_2_price = round(entry_price - (risk_per_unit * 2.0), 2)
             sl_1_5_price = round(entry_price - (risk_per_unit * 5.0), 2)
             sl_1_7_price = round(entry_price - (risk_per_unit * 7.0), 2)
@@ -356,6 +358,7 @@ class PaperTrader:
             'stage_4_tp': stage_4_tp,
             'stage_5_tp': stage_5_tp,
             'stage_6_tp': stage_6_tp,
+            'sl_1_1_price': sl_1_1_price,
             'sl_1_2_price': sl_1_2_price,
             'sl_1_5_price': sl_1_5_price,
             'sl_1_7_price': sl_1_7_price,
@@ -390,6 +393,66 @@ class PaperTrader:
         self.active_trades = []
         self._save_state()
         return True, f"Closed position with Net PnL: ${trade.realized_pnl:,.2f}", event
+
+    def update_stop_loss(self, current_price: float, new_sl: Optional[float] = None,
+                         breakeven: bool = False, trail_1r: bool = False) -> tuple[bool, str]:
+        """Manage stop loss on the active trade (custom SL, breakeven, or +1R lock)."""
+        if not self.active_trades:
+            return False, "No active position to update."
+
+        trade = self.active_trades[0]
+        now_str = pd.Timestamp.now().strftime('%H:%M:%S')
+
+        if breakeven:
+            target_sl = round(trade.entry_price, 2)
+            note = "Breakeven (CTC)"
+        elif trail_1r:
+            target_sl = round(trade.sl_1_1_price, 2)
+            note = "+1R Profit Lock"
+        elif new_sl is not None and new_sl > 0:
+            target_sl = round(float(new_sl), 2)
+            note = "Manual SL Manage"
+        else:
+            return False, "Provide a valid Stop Loss price."
+
+        if trade.side == 'BUY' and target_sl >= current_price:
+            return False, f"Cannot set BUY SL (${target_sl:,.2f}) >= live price (${current_price:,.2f})."
+        if trade.side == 'SELL' and target_sl <= current_price:
+            return False, f"Cannot set SELL SL (${target_sl:,.2f}) <= live price (${current_price:,.2f})."
+
+        trade.current_sl = target_sl
+        if breakeven and trade.stage < 1:
+            trade.stage = 1
+        trade.history_logs.append(f"[{now_str}] 🛡️ SL Updated ({note}) ➔ ${target_sl:,.2f}")
+        self._save_state()
+        return True, f"Stop Loss updated to ${target_sl:,.2f} ({note})"
+
+    def partial_close_trade(self, current_price: float, percent: float = 50.0) -> tuple[bool, str, Optional[Dict[str, Any]]]:
+        """Book partial profit on active trade and manage remaining runner."""
+        if not self.active_trades:
+            return False, "No active position to close partially.", None
+
+        pct = max(5.0, min(100.0, float(percent)))
+        if pct >= 99.0:
+            ok, msg, ev = self.manual_close_trade(current_price, reason="Full Close via Trade Manager")
+            return ok, msg, ev
+
+        trade = self.active_trades[0]
+        now_str = pd.Timestamp.now().strftime('%H:%M:%S')
+        close_qty = round(trade.remaining_qty * (pct / 100.0), 6)
+        if close_qty <= 0:
+            return False, "Remaining quantity too small.", None
+
+        gain_per_unit = (current_price - trade.entry_price) if trade.side == 'BUY' else (trade.entry_price - current_price)
+        partial_pnl = round(gain_per_unit * close_qty, 4)
+
+        trade.remaining_qty = round(max(0.0, trade.remaining_qty - close_qty), 6)
+        trade.realized_pnl += partial_pnl
+        self.balance += partial_pnl
+        self.daily_realized_pnl += partial_pnl
+        trade.history_logs.append(f"[{now_str}] 💰 Partial Close ({pct:.0f}% = {close_qty} BTC) at ${current_price:,.2f} | Booked: ${partial_pnl:+,.2f}")
+        self._save_state()
+        return True, f"Booked {pct:.0f}% (${partial_pnl:+,.2f}). Remaining: {trade.remaining_qty} BTC", {"partial_pnl": partial_pnl}
 
     def reset_account(self, new_balance: float = 10000.0):
         """Reset virtual paper trading balance and trade history."""
