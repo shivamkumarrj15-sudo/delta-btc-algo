@@ -892,6 +892,22 @@
                 </svg>
             </button>
 
+            <button class="tv-tool-btn" id="tool_longpos" onclick="setActiveTool('longpos')" title="Long Position Tool (L) • Risk/Reward Buy Projection Box">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="4" y="4" width="16" height="8" rx="1" fill="rgba(8,153,129,0.28)" stroke="#089981"/>
+                    <rect x="4" y="13" width="16" height="6" rx="1" fill="rgba(242,54,69,0.28)" stroke="#f23645"/>
+                    <line x1="3" y1="12.5" x2="21" y2="12.5" stroke="currentColor" stroke-width="1.8"/>
+                </svg>
+            </button>
+
+            <button class="tv-tool-btn" id="tool_shortpos" onclick="setActiveTool('shortpos')" title="Short Position Tool (S) • Risk/Reward Sell Projection Box">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="4" y="4" width="16" height="6" rx="1" fill="rgba(242,54,69,0.28)" stroke="#f23645"/>
+                    <rect x="4" y="11" width="16" height="8" rx="1" fill="rgba(8,153,129,0.28)" stroke="#089981"/>
+                    <line x1="3" y1="10.5" x2="21" y2="10.5" stroke="currentColor" stroke-width="1.8"/>
+                </svg>
+            </button>
+
             <button class="tv-tool-btn" id="tool_measure" onclick="setActiveTool('measure')" title="Measure Tool (M or Shift+Click) • Price %, Bars, Time & Volume">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M4.5 15.5l11-11a1.5 1.5 0 0 1 2.1 0l1.9 1.9a1.5 1.5 0 0 1 0 2.1l-11 11a1.5 1.5 0 0 1-2.1 0l-1.9-1.9a1.5 1.5 0 0 1 0-2.1z"/>
@@ -984,24 +1000,35 @@
                 <!-- Floating Toolbar when a Drawing is Selected -->
                 <div class="tv-draw-propbar" id="draw_prop_bar">
                     <span class="tf-chip" id="prop_origin_tf">1H</span>
-                    <div id="prop_swatches" style="display:flex;align-items:center;gap:4px;"></div>
-                    <select class="tv-prop-select" id="prop_width" onchange="updateSelectedProp('width', Number(this.value))" title="Line Width">
-                        <option value="1">1px</option>
-                        <option value="2">2px</option>
-                        <option value="3">3px</option>
-                    </select>
-                    <select class="tv-prop-select" id="prop_style" onchange="updateSelectedProp('style', this.value)" title="Line Style">
-                        <option value="solid">Solid ━━</option>
-                        <option value="dashed">Dash - -</option>
-                        <option value="dotted">Dot · ·</option>
-                    </select>
-                    <button class="tv-prop-btn" id="prop_extend_btn" onclick="cycleTrendExtend()" title="Extend Line Right / Both">Extend: Off</button>
+                    <div id="prop_line_group" style="display:flex;align-items:center;gap:6px;">
+                        <div id="prop_swatches" style="display:flex;align-items:center;gap:4px;"></div>
+                        <select class="tv-prop-select" id="prop_width" onchange="updateSelectedProp('width', Number(this.value))" title="Line Width">
+                            <option value="1">1px</option>
+                            <option value="2">2px</option>
+                            <option value="3">3px</option>
+                        </select>
+                        <select class="tv-prop-select" id="prop_style" onchange="updateSelectedProp('style', this.value)" title="Line Style">
+                            <option value="solid">Solid ━━</option>
+                            <option value="dashed">Dash - -</option>
+                            <option value="dotted">Dot · ·</option>
+                        </select>
+                        <button class="tv-prop-btn" id="prop_extend_btn" onclick="cycleTrendExtend()" title="Extend Line Right / Both">Extend: Off</button>
+                    </div>
+                    <div id="prop_pos_group" style="display:none;align-items:center;gap:5px;">
+                        <span style="font-size:10.5px;color:var(--tv-text-muted);">Entry</span>
+                        <input type="number" step="1" class="tv-prop-input mono" id="prop_pos_entry" style="width:78px;" onchange="updatePositionPrice('entry', this.value)">
+                        <span style="font-size:10.5px;color:var(--tv-green);">TP</span>
+                        <input type="number" step="1" class="tv-prop-input mono" id="prop_pos_tp" style="width:78px;" onchange="updatePositionPrice('tp', this.value)">
+                        <span style="font-size:10.5px;color:var(--tv-red);">SL</span>
+                        <input type="number" step="1" class="tv-prop-input mono" id="prop_pos_sl" style="width:78px;" onchange="updatePositionPrice('sl', this.value)">
+                        <span class="tf-chip" id="prop_pos_rr" style="background:var(--tv-accent-soft);color:var(--tv-accent);">R:R 2.00</span>
+                    </div>
                     <select class="tv-prop-select" id="prop_scope" onchange="updateSelectedProp('scope', this.value)" title="Timeframe Visibility">
                         <option value="ALL">Show: All TFs</option>
                         <option value="LOWER">Show: &le; Origin TF</option>
                         <option value="ONLY">Show: Origin TF Only</option>
                     </select>
-                    <input type="text" class="tv-prop-input" id="prop_label_input" placeholder="Level note (e.g. 1D PDH)" oninput="updateSelectedProp('label', this.value)">
+                    <input type="text" class="tv-prop-input" id="prop_label_input" placeholder="Note (optional)" oninput="updateSelectedProp('label', this.value)">
                     <button class="tv-prop-btn" style="color:var(--tv-red);" onclick="deleteSelectedDrawing()" title="Delete Drawing (Del)">🗑️</button>
                 </div>
 
@@ -1056,10 +1083,11 @@
                     <b id="bot_status_text" style="color:var(--tv-green);">● ACTIVE (24/7 Watch)</b>
                 </div>
 
-                <div style="display:flex;gap:6px;">
-                    <button class="tm-btn" style="flex:1;padding:4px 6px;font-size:10.5px;" id="btn_currency_toggle" onclick="toggleCurrency()">₹ INR</button>
-                    <button class="tm-btn" style="flex:1;padding:4px 6px;font-size:10.5px;" id="btn_auto_levels" onclick="toggleAutoLevels()">🎯 Auto 1D/1H</button>
-                    <button class="tm-btn" style="flex:1;padding:4px 6px;font-size:10.5px;" onclick="openBottomTab('history')">📜 History</button>
+                <div style="display:flex;gap:5px;">
+                    <button class="tm-btn" style="flex:1;padding:4px 5px;font-size:10px;" id="btn_currency_toggle" onclick="toggleCurrency()">₹ INR</button>
+                    <button class="tm-btn" style="flex:1;padding:4px 5px;font-size:10px;" id="btn_bot_lines" onclick="toggleBotLines()">📈 Bot Lines</button>
+                    <button class="tm-btn" style="flex:1;padding:4px 5px;font-size:10px;" id="btn_auto_levels" onclick="toggleAutoLevels()">🎯 Auto 1D/1H</button>
+                    <button class="tm-btn" style="flex:1;padding:4px 5px;font-size:10px;" onclick="openBottomTab('history')">📜 History</button>
                 </div>
 
                 <div class="tm-grid-2">
@@ -1147,15 +1175,18 @@
         drawingsLocked: false,
         showDrawings: true,
         showAutoLevels: false,
+        showBotLines: false,
         rightPanelOpen: false,
         bottomOpen: false,
         bottomCollapsed: false,
         activeBottomTab: 'drawings'
     }, safeJsonParse(localStorage.getItem(STORAGE_SETTINGS_KEY), {}));
 
-    // Always launch cleanly into full-screen BTC Chart on every page load
+    // Always launch cleanly into full-screen BTC Chart with zero auto Entry/TP/SL clutter
     settings.rightPanelOpen = false;
     settings.bottomOpen = false;
+    settings.showAutoLevels = false;
+    settings.showBotLines = false;
 
     let drawings = safeJsonParse(localStorage.getItem(STORAGE_DRAWINGS_KEY), []);
     if (!Array.isArray(drawings)) drawings = [];
@@ -2000,6 +2031,11 @@
             return;
         }
 
+        if (d.type === 'longpos' || d.type === 'shortpos') {
+            renderPositionDrawing(ctx, d, plotW, plotH, isSel, isHov);
+            return;
+        }
+
         const x1 = timeToX(d.t1);
         const y1 = priceToY(d.p1);
         const x2 = timeToX(d.t2);
@@ -2118,7 +2154,6 @@
         if (ctx.roundRect) ctx.roundRect(bx, by, boxW, boxH, 5);
         else ctx.rect(bx, by, boxW, boxH);
         ctx.fill();
-
         ctx.fillStyle = '#ffffff';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -2126,6 +2161,93 @@
         ctx.font = '500 10.5px "Inter", sans-serif';
         ctx.fillText(line2, bx + boxW / 2, by + 29);
         ctx.fillText(line3, bx + boxW / 2, by + 44);
+        ctx.restore();
+    }
+
+    function getPositionCoords(d, plotW) {
+        const rawX1 = timeToX(d.t1);
+        const rawX2 = timeToX(d.t2);
+        const yEntry = priceToY(d.entry);
+        const yTP = priceToY(d.tp);
+        const ySL = priceToY(d.sl);
+        if (rawX1 === null || rawX2 === null || yEntry === null || yTP === null || ySL === null) return null;
+        const xLeft = Math.min(rawX1, rawX2);
+        const xRight = Math.max(rawX1, rawX2);
+        const vx1 = Math.max(0, xLeft);
+        const vx2 = Math.min(plotW, Math.max(xLeft + 10, xRight));
+        if (vx2 <= 0 || vx1 >= plotW) return null;
+        return { xLeft, xRight, vx1, vx2, yEntry, yTP, ySL, midX: (vx1 + vx2) / 2, rawW: xRight - xLeft };
+    }
+
+    function renderPositionDrawing(ctx, d, plotW, plotH, isSel, isHov) {
+        const c = getPositionCoords(d, plotW);
+        if (!c) return;
+        const { vx1, vx2, yEntry, yTP, ySL, midX } = c;
+        const boxW = vx2 - vx1;
+        const tfTag = (d.originTf || '1H').toUpperCase();
+        const isLong = d.type === 'longpos';
+
+        ctx.save();
+
+        // Profit zone (Green)
+        const gTop = Math.min(yEntry, yTP);
+        const gH = Math.abs(yEntry - yTP);
+        ctx.fillStyle = 'rgba(8, 153, 129, 0.20)';
+        ctx.fillRect(vx1, gTop, boxW, gH);
+
+        // Stop zone (Red)
+        const rTop = Math.min(yEntry, ySL);
+        const rH = Math.abs(yEntry - ySL);
+        ctx.fillStyle = 'rgba(242, 54, 69, 0.20)';
+        ctx.fillRect(vx1, rTop, boxW, rH);
+
+        // Border lines (Target green, Stop red, Entry divider)
+        ctx.lineWidth = isSel || isHov ? 2 : 1.25;
+        ctx.strokeStyle = '#089981';
+        ctx.beginPath(); ctx.moveTo(vx1, yTP); ctx.lineTo(vx2, yTP); ctx.stroke();
+
+        ctx.strokeStyle = '#f23645';
+        ctx.beginPath(); ctx.moveTo(vx1, ySL); ctx.lineTo(vx2, ySL); ctx.stroke();
+
+        ctx.strokeStyle = isSel ? '#2962ff' : 'rgba(134, 140, 154, 0.85)';
+        ctx.beginPath(); ctx.moveTo(vx1, yEntry); ctx.lineTo(vx2, yEntry); ctx.stroke();
+
+        // Metrics
+        const reward = Math.abs(d.tp - d.entry);
+        const rewardPct = d.entry ? (reward / d.entry) * 100 : 0;
+        const risk = Math.abs(d.entry - d.sl);
+        const riskPct = d.entry ? (risk / d.entry) * 100 : 0;
+        const rr = risk > 0 ? (reward / risk).toFixed(2) : '∞';
+
+        if (boxW >= 115 || isSel || isHov) {
+            // Centered TradingView style Target / Entry R:R / Stop pills
+            const centerClamp = (txt) => {
+                ctx.font = '600 10px "Inter", sans-serif';
+                const w = ctx.measureText(txt).width + 12;
+                return Math.min(plotW - w - 4, Math.max(4, midX - w / 2));
+            };
+            const tpTxt = `Target: $${fmtPrice(d.tp)} (+${rewardPct.toFixed(2)}%)`;
+            const slTxt = `Stop: $${fmtPrice(d.sl)} (-${riskPct.toFixed(2)}%)`;
+            const midTxt = `[${tfTag}] ${isLong ? 'LONG' : 'SHORT'} · R:R ${rr}${d.label ? ' · ' + d.label : ''}`;
+
+            const tpY = isLong ? Math.max(10, yTP - 10) : Math.min(plotH - 10, yTP + 10);
+            const slY = isLong ? Math.min(plotH - 10, ySL + 10) : Math.max(10, ySL - 10);
+
+            drawPill(ctx, tpTxt, centerClamp(tpTxt), tpY, '#089981', '#ffffff');
+            drawPill(ctx, slTxt, centerClamp(slTxt), slY, '#f23645', '#ffffff');
+            drawPill(ctx, midTxt, centerClamp(midTxt), yEntry, isSel ? '#2962ff' : '#363a45', '#ffffff');
+        } else {
+            drawPill(ctx, `${isLong ? 'L' : 'S'} ${rr}R`, Math.max(4, vx1), yEntry, isLong ? '#089981' : '#f23645', '#ffffff');
+        }
+
+        // Drag handles when selected or hovered
+        if (isSel || isHov) {
+            drawHandleCircle(ctx, midX, yTP, '#089981', isSel);
+            drawHandleCircle(ctx, midX, ySL, '#f23645', isSel);
+            drawHandleCircle(ctx, vx1, yEntry, '#2962ff', isSel);
+            drawHandleCircle(ctx, vx2, yEntry, '#787b86', isSel);
+        }
+
         ctx.restore();
     }
 
@@ -2152,6 +2274,20 @@
                 if (hy !== null && Math.abs(y - hy) <= 7) {
                     return { drawing: d, handle: 'body' };
                 }
+            } else if (d.type === 'longpos' || d.type === 'shortpos') {
+                const c = getPositionCoords(d, bounds.w);
+                if (!c) continue;
+                if (Math.hypot(x - c.midX, y - c.yTP) <= 10) return { drawing: d, handle: 'tp' };
+                if (Math.hypot(x - c.midX, y - c.ySL) <= 10) return { drawing: d, handle: 'sl' };
+                if (Math.hypot(x - c.vx1, y - c.yEntry) <= 10) return { drawing: d, handle: 'body' };
+                if (Math.hypot(x - c.vx2, y - c.yEntry) <= 10) return { drawing: d, handle: 'right' };
+
+                const topBox = Math.min(c.yTP, c.ySL);
+                const botBox = Math.max(c.yTP, c.ySL);
+                if (x >= c.vx1 && x <= c.vx2 && Math.abs(y - c.yTP) <= 7) return { drawing: d, handle: 'tp' };
+                if (x >= c.vx1 && x <= c.vx2 && Math.abs(y - c.ySL) <= 7) return { drawing: d, handle: 'sl' };
+                if (Math.abs(x - c.vx2) <= 7 && y >= topBox && y <= botBox) return { drawing: d, handle: 'right' };
+                if (x >= c.vx1 && x <= c.vx2 && y >= topBox && y <= botBox) return { drawing: d, handle: 'body' };
             } else {
                 const x1 = timeToX(d.t1), y1 = priceToY(d.p1);
                 const x2 = timeToX(d.t2), y2 = priceToY(d.p2);
@@ -2260,6 +2396,41 @@
                     return;
                 }
 
+                if (activeTool === 'longpos' || activeTool === 'shortpos') {
+                    const isLong = activeTool === 'longpos';
+                    const pTop = yToPrice(10) || (snap.price * 1.02);
+                    const pBot = yToPrice(bounds.h - 10) || (snap.price * 0.98);
+                    const visSpan = Math.max(10, Math.abs(pTop - pBot));
+                    const tpDist = +(visSpan * 0.16).toFixed(2);
+                    const slDist = +(visSpan * 0.08).toFixed(2);
+                    const vr = chart.timeScale().getVisibleLogicalRange();
+                    const visBars = vr ? (vr.to - vr.from) : 120;
+                    const widthBars = Math.max(8, Math.round(visBars * 0.18));
+                    const tfSec = TF_SECONDS[settings.tf] || 3600;
+
+                    const newPos = {
+                        id: 'drw_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                        type: activeTool,
+                        originTf: settings.tf,
+                        t1: snap.time,
+                        t2: snap.time + widthBars * tfSec,
+                        entry: snap.price,
+                        tp: isLong ? +(snap.price + tpDist).toFixed(2) : +Math.max(1, snap.price - tpDist).toFixed(2),
+                        sl: isLong ? +Math.max(1, snap.price - slDist).toFixed(2) : +(snap.price + slDist).toFixed(2),
+                        scope: 'ALL',
+                        label: '',
+                        createdAt: Date.now()
+                    };
+                    drawings.push(newPos);
+                    selectedDrawingId = newPos.id;
+                    saveDrawings(true);
+                    renderSelectedPropBar();
+                    if (settings.activeBottomTab === 'drawings') renderBottomDockBody();
+                    requestOverlayRender();
+                    if (!settings.stayDrawing) setActiveTool('cursor');
+                    return;
+                }
+
                 if (activeTool === 'trendline') {
                     if (!pendingDraw) {
                         pendingDraw = {
@@ -2343,6 +2514,26 @@
                     if (d.type === 'hline') {
                         const s = snapPointWithMagnet(x, y, false);
                         if (s) d.price = s.price;
+                    } else if (d.type === 'longpos' || d.type === 'shortpos') {
+                        const rawP = +(yToPrice(y) || d.entry).toFixed(2);
+                        const isLong = d.type === 'longpos';
+                        if (dragEditState.mode === 'tp') {
+                            d.tp = isLong ? Math.max(d.entry + 1, rawP) : Math.max(1, Math.min(d.entry - 1, rawP));
+                        } else if (dragEditState.mode === 'sl') {
+                            d.sl = isLong ? Math.max(1, Math.min(d.entry - 1, rawP)) : Math.max(d.entry + 1, rawP);
+                        } else if (dragEditState.mode === 'right') {
+                            const tfSec = TF_SECONDS[settings.tf] || 3600;
+                            d.t2 = Math.max(d.t1 + tfSec * 2, lastPointer.time);
+                        } else if (dragEditState.mode === 'body') {
+                            const dt = lastPointer.time - dragEditState.startTime;
+                            const dp = lastPointer.price - dragEditState.startPrice;
+                            d.t1 = dragEditState.orig.t1 + dt;
+                            d.t2 = dragEditState.orig.t2 + dt;
+                            d.entry = +(dragEditState.orig.entry + dp).toFixed(2);
+                            d.tp = +(dragEditState.orig.tp + dp).toFixed(2);
+                            d.sl = +(dragEditState.orig.sl + dp).toFixed(2);
+                        }
+                        renderSelectedPropBar();
                     } else if (dragEditState.mode === 'p1') {
                         d.t1 = lastPointer.time;
                         d.p1 = e.shiftKey ? d.p2 : lastPointer.price;
@@ -2379,7 +2570,11 @@
                     hoveredDrawingId = newHovId;
                     hoveredHandle = newHovHandle;
                     wrap.style.cursor = hit
-                        ? (settings.drawingsLocked ? 'pointer' : (hit.handle === 'body' ? 'grab' : 'crosshair'))
+                        ? (settings.drawingsLocked ? 'pointer' : (
+                            (hit.handle === 'tp' || hit.handle === 'sl') ? 'ns-resize' :
+                            (hit.handle === 'right' ? 'ew-resize' :
+                            (hit.handle === 'body' ? 'grab' : 'crosshair'))
+                        ))
                         : 'crosshair';
                     requestOverlayRender();
                 }
@@ -2432,6 +2627,10 @@
                 setActiveTool('trendline');
             } else if (e.key.toLowerCase() === 'h') {
                 setActiveTool('hline');
+            } else if (e.key.toLowerCase() === 'l') {
+                setActiveTool('longpos');
+            } else if (e.key.toLowerCase() === 's') {
+                setActiveTool('shortpos');
             } else if (e.key.toLowerCase() === 'm') {
                 setActiveTool('measure');
             } else if (e.key.toLowerCase() === 'c') {
@@ -2475,7 +2674,7 @@
     window.setActiveTool = function(tool) {
         activeTool = tool;
         pendingDraw = null;
-        ['cursor', 'trendline', 'hline', 'measure'].forEach(t => {
+        ['cursor', 'trendline', 'hline', 'longpos', 'shortpos', 'measure'].forEach(t => {
             const btn = document.getElementById(`tool_${t}`);
             if (btn) btn.classList.toggle('active', t === tool);
         });
@@ -2484,6 +2683,8 @@
             const msgs = {
                 trendline: 'Trend Line: Click 2 points (or drag) • Hold Shift for 0° Horizontal • Esc to exit',
                 hline: 'Horizontal Level: Click chart to mark persistent 1D / 1H / 1M S/R level • Esc to exit',
+                longpos: 'Long Position Tool: Click entry point on chart to place Long Risk/Reward box • Drag handles to adjust TP / SL',
+                shortpos: 'Short Position Tool: Click entry point on chart to place Short Risk/Reward box • Drag handles to adjust TP / SL',
                 measure: 'Measure Tool: Click or drag between 2 points to measure Price %, Bars & Volume'
             };
             if (msgs[tool]) {
@@ -2603,26 +2804,56 @@
             tfChip.className = `tf-chip tf-${d.originTf || '1d'}`;
         }
 
-        const swBox = document.getElementById('prop_swatches');
-        if (swBox) {
-            swBox.innerHTML = SWATCH_COLORS.map(c =>
-                `<div class="tv-swatch ${d.color === c ? 'active' : ''}" style="background:${c};" onclick="updateSelectedProp('color','${c}')"></div>`
-            ).join('');
+        const lineGrp = document.getElementById('prop_line_group');
+        const posGrp = document.getElementById('prop_pos_group');
+        const isPos = d.type === 'longpos' || d.type === 'shortpos';
+        if (lineGrp) lineGrp.style.display = isPos ? 'none' : 'flex';
+        if (posGrp) posGrp.style.display = isPos ? 'flex' : 'none';
+
+        if (isPos) {
+            const eInp = document.getElementById('prop_pos_entry');
+            const tpInp = document.getElementById('prop_pos_tp');
+            const slInp = document.getElementById('prop_pos_sl');
+            const rrEl = document.getElementById('prop_pos_rr');
+            if (eInp && document.activeElement !== eInp) eInp.value = d.entry;
+            if (tpInp && document.activeElement !== tpInp) tpInp.value = d.tp;
+            if (slInp && document.activeElement !== slInp) slInp.value = d.sl;
+            const rew = Math.abs(d.tp - d.entry);
+            const rsk = Math.abs(d.entry - d.sl);
+            if (rrEl) rrEl.innerText = `R:R ${rsk > 0 ? (rew / rsk).toFixed(2) : '∞'}`;
+        } else {
+            const swBox = document.getElementById('prop_swatches');
+            if (swBox) {
+                swBox.innerHTML = SWATCH_COLORS.map(c =>
+                    `<div class="tv-swatch ${d.color === c ? 'active' : ''}" style="background:${c};" onclick="updateSelectedProp('color','${c}')"></div>`
+                ).join('');
+            }
+            document.getElementById('prop_width').value = String(d.width || 2);
+            document.getElementById('prop_style').value = d.style || 'solid';
+            const extBtn = document.getElementById('prop_extend_btn');
+            if (extBtn) {
+                extBtn.style.display = d.type === 'trendline' ? 'inline-block' : 'none';
+                const extLabels = { none: 'Extend: Off', right: 'Extend: Ray ➔', both: 'Extend: Both ⬌' };
+                extBtn.innerText = extLabels[d.extend || 'none'];
+                extBtn.classList.toggle('active', (d.extend || 'none') !== 'none');
+            }
         }
 
-        document.getElementById('prop_width').value = String(d.width || 2);
-        document.getElementById('prop_style').value = d.style || 'solid';
         document.getElementById('prop_scope').value = d.scope || 'ALL';
-        document.getElementById('prop_label_input').value = d.label || '';
-
-        const extBtn = document.getElementById('prop_extend_btn');
-        if (extBtn) {
-            extBtn.style.display = d.type === 'trendline' ? 'inline-block' : 'none';
-            const extLabels = { none: 'Extend: Off', right: 'Extend: Ray ➔', both: 'Extend: Both ⬌' };
-            extBtn.innerText = extLabels[d.extend || 'none'];
-            extBtn.classList.toggle('active', (d.extend || 'none') !== 'none');
-        }
+        const lblInp = document.getElementById('prop_label_input');
+        if (lblInp && document.activeElement !== lblInp) lblInp.value = d.label || '';
     }
+
+    window.updatePositionPrice = function(field, rawVal) {
+        const d = drawings.find(item => item.id === selectedDrawingId);
+        const val = parseFloat(rawVal);
+        if (!d || (d.type !== 'longpos' && d.type !== 'shortpos') || !Number.isFinite(val) || val <= 0) return;
+        d[field] = +val.toFixed(2);
+        saveDrawings(true);
+        renderSelectedPropBar();
+        if (settings.activeBottomTab === 'drawings') renderBottomDockBody();
+        requestOverlayRender();
+    };
 
     window.updateSelectedProp = function(key, val) {
         const d = drawings.find(item => item.id === selectedDrawingId);
@@ -2662,7 +2893,7 @@
             switchTimeframe(d.originTf);
         }
         setTimeout(() => {
-            if (d.type === 'trendline') {
+            if (d.type === 'trendline' || d.type === 'longpos' || d.type === 'shortpos') {
                 const l1 = timeToLogical(d.t1);
                 const l2 = timeToLogical(d.t2);
                 if (l1 !== null && l2 !== null) {
@@ -2763,6 +2994,14 @@
         showToast(settings.showAutoLevels ? '🎯 Auto 1D/1H Bot Levels Visible' : '🎯 Auto 1D/1H Bot Levels Hidden');
     };
 
+    window.toggleBotLines = function() {
+        settings.showBotLines = !settings.showBotLines;
+        saveSettings();
+        applyControlButtonsUI();
+        renderTradePriceLines();
+        showToast(settings.showBotLines ? '📈 Bot Trade Lines Shown on Chart' : '📈 Bot Trade Lines Hidden on Chart');
+    };
+
     window.autoFitChart = function() {
         if (!chart) return;
         chart.priceScale('right').applyOptions({ autoScale: true });
@@ -2851,6 +3090,9 @@
         const autoBtn = document.getElementById('btn_auto_levels');
         if (autoBtn) autoBtn.classList.toggle('primary', settings.showAutoLevels);
 
+        const botBtn = document.getElementById('btn_bot_lines');
+        if (botBtn) botBtn.classList.toggle('primary', settings.showBotLines);
+
         const curBtn = document.getElementById('btn_currency_toggle');
         if (curBtn) curBtn.innerText = settings.currency === 'INR' ? '₹ INR' : '$ USD';
 
@@ -2893,7 +3135,7 @@
 
     function renderTradePriceLines() {
         clearPriceLines(tradePriceLines);
-        if (!candleSeries || !botState.active_trade) return;
+        if (!candleSeries || !botState.active_trade || !settings.showBotLines) return;
 
         const t = botState.active_trade;
         const lines = [
@@ -3511,12 +3753,19 @@
                         ${drawings.slice().reverse().map(d => {
                             const tf = d.originTf || '1d';
                             const isHidden = d.scope === 'NONE';
-                            const priceStr = d.type === 'hline' ? `$${fmtPrice(d.price)}` : `$${fmtPrice(d.p1)} ➔ $${fmtPrice(d.p2)}`;
+                            const toolName = d.type === 'hline' ? 'Horizontal Level'
+                                : (d.type === 'longpos' ? '🟢 Long Position'
+                                : (d.type === 'shortpos' ? '🔴 Short Position' : 'Trend Line'));
+                            const priceStr = d.type === 'hline'
+                                ? `$${fmtPrice(d.price)}`
+                                : ((d.type === 'longpos' || d.type === 'shortpos')
+                                    ? `E $${fmtPrice(d.entry)} | TP $${fmtPrice(d.tp)} | SL $${fmtPrice(d.sl)}`
+                                    : `$${fmtPrice(d.p1)} ➔ $${fmtPrice(d.p2)}`);
                             const timeStr = d.type === 'hline' ? 'Full Width Level' : `${fmtShortDate(d.t1)} ➔ ${fmtShortDate(d.t2)}`;
                             return `
                                 <tr>
                                     <td><span class="tf-chip tf-${tf}">${tf.toUpperCase()}</span></td>
-                                    <td><b>${d.type === 'hline' ? 'Horizontal Level' : 'Trend Line'}</b></td>
+                                    <td><b>${toolName}</b></td>
                                     <td class="mono">${priceStr}</td>
                                     <td class="mono" style="color:var(--tv-text-muted);">${timeStr}</td>
                                     <td>${d.label || '<span style="color:var(--tv-text-muted)">—</span>'}</td>
