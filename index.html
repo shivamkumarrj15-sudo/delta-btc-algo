@@ -503,6 +503,7 @@
             transition: height 0.16s ease;
         }
         .tv-bottom-dock.collapsed { height: 34px; }
+        .tv-bottom-dock.hidden { display: none; }
 
         .tv-dock-header {
             height: 34px;
@@ -838,12 +839,6 @@
                 <button class="tv-tf-btn" data-tf="5m" onclick="switchTimeframe('5m')" title="5 Minute Chart">5m</button>
                 <button class="tv-tf-btn" data-tf="1m" onclick="switchTimeframe('1m')" title="1 Minute Chart">1m</button>
             </div>
-
-            <div class="tv-sep"></div>
-
-            <button class="tv-hdr-btn" id="btn_auto_levels" onclick="toggleAutoLevels()" title="Show / Hide automatic 1D / 1H bot liquidity levels">
-                <span>🎯 Auto 1D/1H</span>
-            </button>
         </div>
 
         <div class="tv-hdr-group">
@@ -855,16 +850,17 @@
             <button class="tv-hdr-btn" onclick="autoFitChart()" title="Reset Price & Time Scale">⌖ Fit</button>
             <button class="tv-hdr-btn" onclick="scrollToRealtime()" title="Jump to Latest Candle">⇥ Live</button>
 
-            <button class="tv-hdr-btn" id="btn_drawings_pill" onclick="openBottomTab('drawings')" title="View all saved 1D/1H/1M drawings">
+            <button class="tv-hdr-btn" id="btn_drawings_pill" onclick="toggleDrawingsDrawer()" title="Show / Hide Saved 1D/1H/1M Drawings List">
                 ✏️ <span id="hdr_draw_count">0</span>
             </button>
 
-            <button class="tv-hdr-btn" id="btn_currency_toggle" onclick="toggleCurrency()" title="Switch Trade P&L display between INR and USD">₹ INR</button>
             <button class="tv-hdr-btn" id="btn_theme_toggle" onclick="toggleTheme()" title="Switch Light / Dark Theme">🌙 Dark</button>
 
-            <button class="tv-hdr-btn active" id="btn_toggle_trade_mgr" onclick="toggleRightPanel()" title="Show / Hide Trade Manager">
-                <span id="hdr_trade_mgr_text">📊 Trade Manager</span>
+            <button class="tv-hdr-btn" id="btn_toggle_trade_mgr" onclick="toggleRightPanel()" title="Show / Hide Trade Manager & Order History">
+                <span id="hdr_trade_mgr_text">📊 Trade</span>
             </button>
+
+            <button class="tv-hdr-btn" id="btn_fullscreen" onclick="toggleBrowserFullscreen()" title="Fullscreen Mode">⛶</button>
         </div>
     </header>
 
@@ -1013,8 +1009,8 @@
                 <div class="tv-mode-hint" id="tool_mode_hint"></div>
             </div>
 
-            <!-- BOTTOM COLLAPSIBLE DOCK -->
-            <section class="tv-bottom-dock" id="bottom_dock">
+            <!-- BOTTOM COLLAPSIBLE DOCK (Hidden by default for 100% full-screen BTC chart) -->
+            <section class="tv-bottom-dock hidden" id="bottom_dock">
                 <div class="tv-dock-header">
                     <div class="tv-dock-tabs">
                         <button class="tv-dock-tab active" data-tab="position" onclick="openBottomTab('position')">
@@ -1031,9 +1027,10 @@
                         </button>
                     </div>
 
-                    <div style="display:flex;align-items:center;gap:8px;">
+                    <div style="display:flex;align-items:center;gap:6px;">
                         <span class="mono" style="font-size:11px;color:var(--tv-text-muted);" id="dock_realized_summary">Realized P&amp;L: ₹0.00</span>
                         <button class="tv-hdr-btn" style="padding:2px 7px;font-size:11px;" onclick="toggleBottomDockCollapse()" id="btn_collapse_dock" title="Expand / Collapse Bottom Panel">▾</button>
+                        <button class="tv-hdr-btn" style="padding:2px 7px;font-size:11px;" onclick="closeBottomDock()" title="Close Drawer (Full Screen Chart)">✕</button>
                     </div>
                 </div>
 
@@ -1042,8 +1039,8 @@
 
         </div>
 
-        <!-- RIGHT PANEL: TRADE & RISK MANAGER (VIEW & MANAGE ONLY) -->
-        <aside class="tv-right-panel" id="right_trade_panel">
+        <!-- RIGHT PANEL: TRADE & RISK MANAGER (Hidden by default; toggle via 📊 Trade button) -->
+        <aside class="tv-right-panel hidden" id="right_trade_panel">
 
             <div class="tm-card">
                 <div class="tm-card-title">
@@ -1057,6 +1054,12 @@
                 <div style="display:flex;align-items:center;justify-content:space-between;font-size:11px;">
                     <span style="color:var(--tv-text-muted);">Scanner Status:</span>
                     <b id="bot_status_text" style="color:var(--tv-green);">● ACTIVE (24/7 Watch)</b>
+                </div>
+
+                <div style="display:flex;gap:6px;">
+                    <button class="tm-btn" style="flex:1;padding:4px 6px;font-size:10.5px;" id="btn_currency_toggle" onclick="toggleCurrency()">₹ INR</button>
+                    <button class="tm-btn" style="flex:1;padding:4px 6px;font-size:10.5px;" id="btn_auto_levels" onclick="toggleAutoLevels()">🎯 Auto 1D/1H</button>
+                    <button class="tm-btn" style="flex:1;padding:4px 6px;font-size:10.5px;" onclick="openBottomTab('history')">📜 History</button>
                 </div>
 
                 <div class="tm-grid-2">
@@ -1144,10 +1147,15 @@
         drawingsLocked: false,
         showDrawings: true,
         showAutoLevels: false,
-        rightPanelOpen: true,
+        rightPanelOpen: false,
+        bottomOpen: false,
         bottomCollapsed: false,
-        activeBottomTab: 'position'
+        activeBottomTab: 'drawings'
     }, safeJsonParse(localStorage.getItem(STORAGE_SETTINGS_KEY), {}));
+
+    // Always launch cleanly into full-screen BTC Chart on every page load
+    settings.rightPanelOpen = false;
+    settings.bottomOpen = false;
 
     let drawings = safeJsonParse(localStorage.getItem(STORAGE_DRAWINGS_KEY), []);
     if (!Array.isArray(drawings)) drawings = [];
@@ -2773,7 +2781,6 @@
 
     window.toggleRightPanel = function() {
         settings.rightPanelOpen = !settings.rightPanelOpen;
-        saveSettings();
         applyControlButtonsUI();
     };
 
@@ -2783,12 +2790,34 @@
         applyControlButtonsUI();
     };
 
+    window.closeBottomDock = function() {
+        settings.bottomOpen = false;
+        applyControlButtonsUI();
+    };
+
+    window.toggleDrawingsDrawer = function() {
+        if (settings.bottomOpen && !settings.bottomCollapsed && settings.activeBottomTab === 'drawings') {
+            closeBottomDock();
+        } else {
+            openBottomTab('drawings');
+        }
+    };
+
     window.openBottomTab = function(tabName) {
         settings.activeBottomTab = tabName;
-        if (settings.bottomCollapsed) settings.bottomCollapsed = false;
+        settings.bottomOpen = true;
+        settings.bottomCollapsed = false;
         saveSettings();
         applyControlButtonsUI();
         renderBottomDockBody();
+    };
+
+    window.toggleBrowserFullscreen = function() {
+        if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen?.().catch(() => {});
+        } else {
+            document.exitFullscreen?.().catch(() => {});
+        }
     };
 
     function applyThemeUI() {
@@ -2819,6 +2848,9 @@
         document.getElementById('tool_visibility')?.classList.toggle('active', settings.showDrawings);
         document.getElementById('btn_auto_levels')?.classList.toggle('active', settings.showAutoLevels);
 
+        const autoBtn = document.getElementById('btn_auto_levels');
+        if (autoBtn) autoBtn.classList.toggle('primary', settings.showAutoLevels);
+
         const curBtn = document.getElementById('btn_currency_toggle');
         if (curBtn) curBtn.innerText = settings.currency === 'INR' ? '₹ INR' : '$ USD';
 
@@ -2828,8 +2860,13 @@
         if (rpBtn) rpBtn.classList.toggle('active', settings.rightPanelOpen);
 
         const dock = document.getElementById('bottom_dock');
+        const drawPill = document.getElementById('btn_drawings_pill');
         const cBtn = document.getElementById('btn_collapse_dock');
-        if (dock) dock.classList.toggle('collapsed', settings.bottomCollapsed);
+        if (dock) {
+            dock.classList.toggle('hidden', !settings.bottomOpen);
+            dock.classList.toggle('collapsed', settings.bottomCollapsed);
+        }
+        if (drawPill) drawPill.classList.toggle('active', settings.bottomOpen && settings.activeBottomTab === 'drawings');
         if (cBtn) cBtn.innerText = settings.bottomCollapsed ? '▴' : '▾';
 
         document.querySelectorAll('.tv-dock-tab').forEach(t => {
@@ -3279,7 +3316,7 @@
 
         if (!t) {
             if (hdrBtn) hdrBtn.className = `tv-hdr-btn ${settings.rightPanelOpen ? 'active' : ''}`;
-            if (hdrTxt) hdrTxt.innerText = '📊 Trade Manager';
+            if (hdrTxt) hdrTxt.innerText = '📊 Trade';
             if (box) {
                 box.innerHTML = `
                     <div class="tm-card-title">
